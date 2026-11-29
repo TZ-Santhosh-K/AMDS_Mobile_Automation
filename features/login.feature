@@ -51,7 +51,7 @@ Feature: AMDS Technician Login
     Then resending OTP should be available
     When I request a new OTP
     Then resending OTP should be unavailable again
-    When I fetch the OTP from SMS and submit it
+    When I submit the configured fixed OTP
     Then the login success message should be displayed
     And the Let's get started button should be displayed
     When I tap Let's get started

@@ -11,7 +11,7 @@ const APP_ACTIVITY = process.env.AMDS_APP_ACTIVITY ?? '.MainActivity';
 export async function createAppiumDriver() {
     const deviceId = getDeviceId();
     const resetAppData = setting('AMDS_RESET_APP_DATA')?.toLowerCase() === 'true';
-    const driver = await remote({
+    return remote({
         logLevel: 'error',
         hostname: APPIUM_HOST,
         port: APPIUM_PORT,
@@ -28,16 +28,6 @@ export async function createAppiumDriver() {
             'appium:noReset': !resetAppData
         }
     });
-
-    try {
-        // Keep app data, but launch a fresh app process for each scenario.
-        await driver.terminateApp(APP_PACKAGE);
-        await driver.activateApp(APP_PACKAGE);
-        return driver;
-    } catch (error) {
-        await driver.deleteSession();
-        throw error;
-    }
 }
 
 export async function closeAppiumDriver(

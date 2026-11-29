@@ -11,7 +11,18 @@ $env:AMDS_DEVICE_ID = "<adb device serial>"
 npm.cmd test -- --grep "Verify OTP and navigate to dashboard"
 ```
 
-The test script regenerates the Playwright BDD specs from `features/` before running, so scenario name changes are picked up. The Playwright global setup starts the repository's local Appium server on `127.0.0.1:4723` and stops it after the run. Set `APPIUM_HOST` or `APPIUM_PORT` to use a different server address. An already running Appium server at that address is reused.
+The test script regenerates the Playwright BDD specs from `features/` before running, so scenario name changes are picked up. The Playwright global setup starts the repository's local Appium server on `127.0.0.1:4723` and stops it after the run. Set `APPIUM_HOST` or `APPIUM_PORT` to use a different server address. An already running Appium server at that address is reused. Each BDD scenario creates its own Appium session and closes it afterward to keep scenarios isolated. Appium launches the app as the session starts; the driver no longer immediately terminates and relaunches it.
+
+## Allure report
+
+The Playwright reporter writes test results and attachments to `allure-results/`. After a test run, generate and open the HTML report with:
+
+```powershell
+npm.cmd run allure:generate
+npm.cmd run allure:open
+```
+
+The report is generated in the dark Allure Awesome format with AMDS project, Android, automation, and framework metadata. To serve a report directly from the latest results, use `npm.cmd run allure:serve`. The generated results and report folders are ignored by Git.
 
 After requesting the code, the test polls the connected Android device's SMS inbox using `adb`, enters the new six digit OTP into the app, submits it, taps **Get started**, and checks for the `Successfully logged` dashboard label. The device must be authorized for ADB and able to receive the test SMS.
 
