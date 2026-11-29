@@ -37,6 +37,10 @@ Given('the AMDS application is launched', async () => {
 When('I enter my registered mobile number and request OTP', async () => {
     const mobileNumber = requiredEnv('AMDS_TEST_MOBILE');
     fixedOtp = fixedOtpFor('mobile', mobileNumber);
+    test.info().annotations.push({
+        type: 'OTP source',
+        description: fixedOtp ? 'Configured test OTP' : 'Device SMS',
+    });
     const loginPage = new LoginPage(getDriver());
 
     await loginPage.enterMobileNumber(mobileNumber);
@@ -75,8 +79,7 @@ Then('the Resend OTP option should be displayed', async () => {
 });
 
 Then('resending OTP should be unavailable before one minute', async () => {
-    const otpPage = new OtpPage(getDriver());
-    expect(await otpPage.isResendOtpEnabled()).toBe(false);
+    expect(await new OtpPage(getDriver()).isResendOtpEnabled()).toBe(false);
 });
 
 When('I wait for the one-minute resend cooldown', async () => {
@@ -113,6 +116,14 @@ When('I fetch the OTP from SMS and submit it', async () => {
     const otp = fixedOtp ?? await waitForSmsOtp(deviceId, smsBaselineTimestamp);
     const otpPage = new OtpPage(getDriver());
     await otpPage.enterOtpAndSubmit(otp);
+});
+
+When('I submit the configured fixed OTP', async () => {
+    if (!fixedOtp) {
+        throw new Error('Fixed OTP is not enabled for this test account.');
+    }
+
+    await new OtpPage(getDriver()).enterOtpAndSubmit(fixedOtp);
 });
 
 When('I submit an incomplete OTP', async () => {

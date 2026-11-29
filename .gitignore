@@ -2,4 +2,7 @@ node_modules/
 .features-gen/
 test-results/
 playwright-report/
+allure-results/
+allure-report/
+allure-unique-report/
 test-data/local.json

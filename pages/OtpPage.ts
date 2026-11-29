@@ -29,7 +29,7 @@ export class OtpPage {
 
     private get invalidOtpMessage() {
         return this.driver.$(
-            "//*[contains(translate(@text, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'invalid otp') or contains(translate(@content-desc, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'invalid otp') or contains(translate(@text, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'incorrect otp') or contains(translate(@content-desc, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'incorrect otp')]",
+            "//*[contains(translate(@text, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'wrong or has expired') or contains(translate(@content-desc, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'wrong or has expired')]",
         );
     }
 
@@ -45,7 +45,7 @@ export class OtpPage {
     }
 
     async isResendOtpDisplayed(): Promise<boolean> {
-        await this.resendOtpButton.waitForDisplayed({ timeout: 10_000 });
+        await this.resendOtpButton.waitForDisplayed({ timeout: 80_000 });
         return this.resendOtpButton.isDisplayed();
     }
 
@@ -94,8 +94,12 @@ export class OtpPage {
     }
 
     async isInvalidOtpMessageDisplayed(): Promise<boolean> {
-        await this.invalidOtpMessage.waitForDisplayed({ timeout: 10_000 });
-        return this.invalidOtpMessage.isDisplayed();
+        try {
+            await this.invalidOtpMessage.waitForDisplayed({ timeout: 10_000 });
+            return await this.invalidOtpMessage.isDisplayed();
+        } catch {
+            return false;
+        }
     }
 
     private async readEnteredOtp(): Promise<string> {
