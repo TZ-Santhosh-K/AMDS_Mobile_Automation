@@ -23,6 +23,10 @@ export class OtpPage {
         );
     }
 
+    private get resendCountdownLabels() {
+        return this.driver.$$('//*[contains(@text, ":") or contains(@content-desc, ":")]');
+    }
+
     private get verifyOtpButton() {
         return this.driver.$('~Verify OTP');
     }
@@ -44,28 +48,40 @@ export class OtpPage {
         return fields.length;
     }
 
-    async isResendOtpDisplayed(): Promise<boolean> {
-        await this.resendOtpButton.waitForDisplayed({ timeout: 80_000 });
-        return this.resendOtpButton.isDisplayed();
-    }
-
     async isResendOtpEnabled(): Promise<boolean> {
+        if (await this.isResendCountdownDisplayed()) return false;
         await this.resendOtpButton.waitForDisplayed({ timeout: 10_000 });
         return this.resendOtpButton.isEnabled();
     }
 
-    async waitForResendOtpDisabled(timeoutMs = 10_000): Promise<void> {
+    async waitForResendCooldown(timeoutMs = 10_000): Promise<void> {
         await this.driver.waitUntil(async () => {
             try {
-                return !(await this.resendOtpButton.isEnabled());
+                // The app replaces the resend label with a countdown after a resend.
+                if (await this.isResendCountdownDisplayed()) return true;
+                return await this.resendOtpButton.isExisting()
+                    && !(await this.resendOtpButton.isEnabled());
             } catch {
                 return false;
             }
         }, {
             timeout: timeoutMs,
             interval: 500,
-            timeoutMsg: 'Resend OTP did not become unavailable after sending a new code.',
+            timeoutMsg: 'The resend cooldown did not appear after requesting a new code.',
         });
+    }
+
+    private async isResendCountdownDisplayed(): Promise<boolean> {
+        for (const label of await this.resendCountdownLabels) {
+            if (!(await label.isDisplayed())) continue;
+
+            const text = (await label.getText()).trim();
+            const description = (await label.getAttribute('content-desc') ?? '').trim();
+            if (/^\d{2}:\d{2}$/.test(text) || /^\d{2}:\d{2}$/.test(description)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     async waitForResendOtpEnabled(timeoutMs = 70_000): Promise<void> {

@@ -73,9 +73,8 @@ Then('six OTP input fields should be displayed', async () => {
     expect(await otpPage.getOtpInputCount()).toBe(6);
 });
 
-Then('the Resend OTP option should be displayed', async () => {
-    const otpPage = new OtpPage(getDriver());
-    expect(await otpPage.isResendOtpDisplayed()).toBe(true);
+Then('the resend cooldown should be active', async () => {
+    await new OtpPage(getDriver()).waitForResendCooldown();
 });
 
 Then('resending OTP should be unavailable before one minute', async () => {
@@ -100,10 +99,6 @@ When('I request a new OTP', async () => {
     expect(await otpPage.isOtpScreenDisplayed()).toBe(true);
 
     if (!fixedOtp) await waitForSmsOtp(deviceId, smsBaselineTimestamp);
-});
-
-Then('resending OTP should be unavailable again', async () => {
-    await new OtpPage(getDriver()).waitForResendOtpDisabled();
 });
 
 Then('the Verify OTP button should be displayed', async () => {

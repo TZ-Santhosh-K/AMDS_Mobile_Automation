@@ -45,12 +45,12 @@ Feature: AMDS Technician Login
     Given the AMDS application is launched
     When I enter my registered mobile number and request OTP
     Then the OTP verification screen should be displayed
-    And the Resend OTP option should be displayed
+    And the resend cooldown should be active
     And resending OTP should be unavailable before one minute
     When I wait for the one-minute resend cooldown
     Then resending OTP should be available
     When I request a new OTP
-    Then resending OTP should be unavailable again
+    Then the resend cooldown should be active
     When I submit the configured fixed OTP
     Then the login success message should be displayed
     And the Let's get started button should be displayed
