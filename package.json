@@ -1,13 +1,13 @@
 {
   "name": "amds_mobile_automation",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Android mobile login automation for the AMDS Technician app",
   "scripts": {
+    "clean": "node scripts/clean-generated.mjs",
+    "clean:results": "node scripts/clean-generated.mjs --results-only",
     "test": "bddgen && playwright test",
-    "allure:generate": "allure awesome allure-results --output allure-unique-report --report-name \"AMDS Mobile Automation\" --theme dark",
-    "allure:open": "allure open allure-unique-report",
-    "allure:serve": "allure serve allure-results",
+    "test:unit": "node --test tests/*.test.cjs",
+    "report": "playwright show-report playwright-report",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [],
@@ -17,8 +17,6 @@
   "devDependencies": {
     "@playwright/test": "^1.65.0",
     "@types/node": "^26.6.6",
-    "allure": "^3.33.0",
-    "allure-playwright": "^3.15.0",
     "appium": "^3.9.0",
     "appium-uiautomator2-driver": "^8.7.3",
     "playwright-bdd": "^9.2.1",

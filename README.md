@@ -1,53 +1,95 @@
 # AMDS Mobile Automation
 
-Automated Android login and OTP checks for the AMDS Technician app. The suite uses Playwright BDD for scenarios and Appium with UiAutomator2 for device control.
+Android login and OTP automation for the AMDS Technician app. The framework uses Playwright BDD for readable scenarios and Appium with UiAutomator2 to control the Android device.
 
-## Project layout
+## How the project is organized
 
-- `features/` contains readable Gherkin scenarios.
-- `steps/` connects each scenario step to framework actions.
-- `pages/` contains screen locators and interactions.
-- `utils/` contains configuration, Appium lifecycle, and SMS helpers.
-- `test-data/example.json` documents local settings. Copy it to the ignored `test-data/local.json` for private device and account values.
+- `features/` - user-readable login scenarios.
+- `steps/` - connects Gherkin steps to page actions.
+- `pages/` - screen locators, actions, and checks.
+- `utils/` - settings, Appium lifecycle, and SMS OTP helpers.
+- `test-data/example.json` - safe settings template. Copy it to the ignored `test-data/local.json` and replace the placeholders.
+- `tests/` - small Node.js unit tests for SMS parsing.
 
-## Run a scenario
+## First-time setup
 
-Connect an Android device with USB debugging enabled, authorize it for ADB, and install Android SDK Platform-Tools. Set the device serial and registered test number in `test-data/local.json` or the environment:
+Install Node.js, Android SDK Platform-Tools, and project dependencies. Connect an Android device, enable USB debugging, authorize the computer, and confirm the device appears in `adb devices`.
+
+```powershell
+Copy-Item test-data/example.json test-data/local.json
+npm.cmd ci
+```
+
+Set `AMDS_DEVICE_ID` and `AMDS_TEST_MOBILE` in `test-data/local.json` or the PowerShell environment. Environment values override the JSON settings.
 
 ```powershell
 $env:AMDS_DEVICE_ID = "<adb device serial>"
 $env:AMDS_TEST_MOBILE = "<registered test number>"
-npm.cmd test -- --grep "Verify OTP and navigate to dashboard"
 ```
 
-`npm test` regenerates Playwright specs from `features/` before running them. Each scenario opens and closes its own Appium session. Appium starts automatically on `127.0.0.1:4723`; set `APPIUM_HOST` or `APPIUM_PORT` to use another address. An existing server at that address is reused. Physical-device runs use one worker.
+## Common commands
 
-The app's saved sign-in state is preserved by default. To clear app data for a login scenario, set `AMDS_RESET_APP_DATA` to `true` in the environment or `test-data/local.json`. Set it to `false` to preserve saved state.
+Remove generated output, check TypeScript, run the SMS parser unit tests, or run the device suite:
 
-## OTP options
+```powershell
+npm.cmd run clean
+npm.cmd run typecheck
+npm.cmd run test:unit
+npm.cmd test
+```
 
-By default, the suite reads a fresh OTP from the connected device's SMS inbox. SMS polling uses ADB and needs an authorized device that can receive the test message.
+After opening the HTML report, remove only temporary test output while keeping the report with `npm.cmd run clean:results`. `npm.cmd run clean` also removes the HTML report.
 
-For a backend-designated test account that accepts the fixed OTP, set the shared code and the exact matching test mobile number:
+Run one scenario by its title:
+
+```powershell
+npm.cmd test -- --grep "Verify OTP and navigate to dashboard"
+npm.cmd test -- --grep "Resend OTP after the one-minute cooldown and complete login"
+```
+
+## Scenario tags
+
+Gherkin tags appear on each scenario in the HTML report and can be used to select a test group:
+
+- `@smoke` - app launch and the main login path.
+- `@sanity` - login screen, input validation, and basic OTP checks.
+- `@e2e` - full login journeys through the dashboard.
+- `@regression` - all current scenarios.
+
+Run a group with Playwright's `--grep` option:
+
+```powershell
+npm.cmd test -- --grep "@smoke"
+npm.cmd test -- --grep "@sanity"
+npm.cmd test -- --grep "@e2e"
+npm.cmd test -- --grep "@regression"
+```
+
+The test command regenerates Playwright BDD specs from `features/` and then runs them. Appium starts automatically at `127.0.0.1:4723`; set `APPIUM_HOST` or `APPIUM_PORT` to use a different address. An existing server is reused. Each scenario opens and closes its own Appium session. Physical-device scenarios run serially with one worker.
+
+## OTP behavior
+
+The default mode reads the newest matching OTP from the connected device's SMS inbox. The device must be authorized for ADB and able to receive the message. The parser accepts a fresh message with one distinct standalone six-digit number; it does not depend on a sender, brand, or message wording. Use a dedicated test device because any new SMS containing one six-digit number can match. SMS bodies and OTP values are never logged.
+
+To use the fixed test code, the backend must accept it for the designated test account. Set the fixed account to exactly the same mobile number as `AMDS_TEST_MOBILE`:
 
 ```powershell
 $env:AMDS_FIXED_OTP = "123456"
 $env:AMDS_FIXED_OTP_MOBILE = "<same registered test number>"
 ```
 
-The fixed code is used only when `AMDS_TEST_MOBILE` exactly matches `AMDS_FIXED_OTP_MOBILE`. This skips SMS reading and does not change backend authentication. Leave the account setting empty to use real SMS. Environment variables override values from `test-data/local.json`; use `AMDS_TEST_DATA_FILE` to select another JSON file.
+When the account matches, the framework submits the configured fixed code (`123456` by default) after the resend flow without reading SMS. Other numbers use real SMS. Fixed OTP is opt-in and does not change backend authentication.
 
-The resend scenario waits for the one-minute cooldown, requests another code, and checks that the countdown restarts. During cooldown the app replaces the “Resend code” label with a timer. The fixed OTP flow submits the configured code (`123456` by default) for the matching test account; real-SMS mode reads the fresh code instead.
+To clear saved app data before a login scenario, set `AMDS_RESET_APP_DATA` to `true`. This starts each scenario from a fresh app state and can make the app request permissions again. Appium is configured to grant normal runtime permissions automatically. Permissions requiring special system access may still need to be enabled once in Android Settings. Set `AMDS_RESET_APP_DATA` to `false` to preserve app data and permission choices; the app may then remain signed in. Use `AMDS_TEST_DATA_FILE` to select a different local JSON file.
 
-SMS parsing does not depend on a sender, brand, or message wording. It accepts a fresh message containing one distinct standalone six-digit number and skips messages with multiple different codes. Use a dedicated test device because any new SMS with one six-digit code can match. The framework never logs SMS bodies or OTP values.
+## HTML report and screenshots
 
-## Reports
-
-Playwright writes Allure results to `allure-results/`:
+After each run, Playwright creates a scenario-by-scenario HTML report in `playwright-report/`. Every scenario includes its final screen image. Failed scenarios also include a separate error screen image. Open the report with:
 
 ```powershell
-npm.cmd run allure:generate
-npm.cmd run allure:open
+npm.cmd run report
 ```
 
-Generated result and report folders are ignored by Git. CI/CD integration is deferred.
+The report uses the scenario title to group its status, error details, and screenshot attachments. Generated report and test-output folders are ignored by Git. To create a new report, run `npm.cmd test` again; each run replaces the previous report.
+
+The edit-number scenario enters a different generated mobile number and verifies the login field. It does not request an OTP for that generated number.

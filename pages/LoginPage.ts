@@ -4,9 +4,8 @@ export class LoginPage {
     constructor(private readonly driver: Browser) {}
 
     private get mobileNumberField() {
-        return this.driver.$(
-            '//android.widget.EditText[@hint="Enter your phone number"]'
-        );
+        // The app removes the placeholder hint after Edit pre-fills the number.
+        return this.driver.$('//android.widget.EditText');
     }
 
     private get getOtpButton() {
@@ -26,23 +25,19 @@ export class LoginPage {
     }
 
     async isMobileNumberFieldDisplayed(): Promise<boolean> {
-        await this.mobileNumberField.waitForDisplayed({ timeout: 10_000 });
-        return this.mobileNumberField.isDisplayed();
+        return this.mobileNumberField.waitForDisplayed({ timeout: 10_000 });
     }
 
     async isGetOtpButtonDisplayed(): Promise<boolean> {
-        await this.getOtpButton.waitForDisplayed({ timeout: 10_000 });
-        return this.getOtpButton.isDisplayed();
+        return this.getOtpButton.waitForDisplayed({ timeout: 10_000 });
     }
 
     async isRequiredMobileMessageDisplayed(): Promise<boolean> {
-        await this.requiredMobileMessage.waitForDisplayed({ timeout: 10_000 });
-        return this.requiredMobileMessage.isDisplayed();
+        return this.requiredMobileMessage.waitForDisplayed({ timeout: 10_000 });
     }
 
     async isInvalidMobileMessageDisplayed(): Promise<boolean> {
-        await this.invalidMobileMessage.waitForDisplayed({ timeout: 10_000 });
-        return this.invalidMobileMessage.isDisplayed();
+        return this.invalidMobileMessage.waitForDisplayed({ timeout: 10_000 });
     }
 
     async enterMobileNumber(mobileNumber: string): Promise<void> {
@@ -55,6 +50,12 @@ export class LoginPage {
         await field.click();
         await field.clearValue();
         await field.setValue(mobileNumber);
+    }
+
+    async hasMobileNumber(mobileNumber: string): Promise<boolean> {
+        await this.mobileNumberField.waitForDisplayed({ timeout: 10_000 });
+        const value = await this.mobileNumberField.getText();
+        return value.replace(/\D/g, '') === mobileNumber.replace(/\D/g, '');
     }
 
     async tapGetOtp(): Promise<void> {

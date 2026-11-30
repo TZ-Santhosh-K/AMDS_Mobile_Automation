@@ -8,7 +8,6 @@ export class DashboardPage {
     }
 
     async isDisplayed(): Promise<boolean> {
-        await this.successLabel.waitForDisplayed({ timeout: 20_000 });
-        return this.successLabel.isDisplayed();
+        return this.successLabel.waitForDisplayed({ timeout: 20_000 });
     }
 }
