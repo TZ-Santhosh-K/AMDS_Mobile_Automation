@@ -16,13 +16,11 @@ export class GetStartedPage {
     }
 
     async isLoginSuccessDisplayed(): Promise<boolean> {
-        await this.loginSuccessMessage.waitForDisplayed({ timeout: 20_000 });
-        return this.loginSuccessMessage.isDisplayed();
+        return this.loginSuccessMessage.waitForDisplayed({ timeout: 20_000 });
     }
 
     async isDisplayed(): Promise<boolean> {
-        await this.getStartedButton.waitForDisplayed({ timeout: 20_000 });
-        return this.getStartedButton.isDisplayed();
+        return this.getStartedButton.waitForDisplayed({ timeout: 20_000 });
     }
 
     async tap(): Promise<void> {

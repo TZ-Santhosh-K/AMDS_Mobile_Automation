@@ -7,7 +7,6 @@ import { parseInbox, extractOtp, type SmsMessage } from './sms-parser';
 const execFileAsync = promisify(execFile);
 const pollIntervalMs = 2_000;
 
-
 async function resolveAdbPath(): Promise<string> {
     const executable = process.platform === 'win32' ? 'adb.exe' : 'adb';
     const configuredPath = process.env.ADB_PATH;
@@ -68,13 +67,16 @@ async function readInbox(deviceId: string): Promise<SmsMessage[]> {
     }
 }
 
-
 export async function getLatestSmsTimestamp(deviceId: string): Promise<number> {
     const [latest] = await readInbox(deviceId);
     return latest?.receivedAt ?? 0;
 }
 
-export async function waitForSmsOtp(deviceId: string, newerThan: number, timeoutMs = 150_000): Promise<string> {
+export async function waitForSmsOtp(
+    deviceId: string,
+    newerThan: number,
+    timeoutMs = 150_000,
+): Promise<string> {
     const startedAt = Date.now();
     while (Date.now() - startedAt < timeoutMs) {
         const messages = await readInbox(deviceId);
@@ -85,5 +87,9 @@ export async function waitForSmsOtp(deviceId: string, newerThan: number, timeout
         }
         await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
     }
-    throw new Error(`No matching fresh six-digit OTP was found in the device SMS inbox within ${timeoutMs / 1_000} seconds. Confirm delivery to this device; notification-only messages are not SMS inbox records.`);
+    const timeoutSeconds = timeoutMs / 1_000;
+    throw new Error(
+        `No fresh six-digit OTP appeared in the device SMS inbox within ${timeoutSeconds} seconds. `
+        + 'Confirm delivery to this device; notification-only messages are not SMS inbox records.',
+    );
 }

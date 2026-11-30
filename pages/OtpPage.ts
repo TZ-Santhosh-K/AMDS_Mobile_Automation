@@ -3,11 +3,7 @@ import type { Browser } from 'webdriverio';
 export class OtpPage {
     private static readonly otpLength = 6;
 
-    private readonly driver: Browser;
-
-    constructor(driver: Browser) {
-        this.driver = driver;
-    }
+    constructor(private readonly driver: Browser) {}
 
     private get otpHeading() {
         return this.driver.$('~Sent you an OTP!');
@@ -20,6 +16,12 @@ export class OtpPage {
     private get resendOtpButton() {
         return this.driver.$(
             '//*[contains(@text, "Resend code") or contains(@content-desc, "Resend code")]'
+        );
+    }
+
+    private get editMobileNumberButton() {
+        return this.driver.$(
+            '//*[normalize-space(@text)="Edit" or normalize-space(@content-desc)="Edit"]',
         );
     }
 
@@ -38,14 +40,22 @@ export class OtpPage {
     }
 
     async isOtpScreenDisplayed(): Promise<boolean> {
-        await this.otpHeading.waitForDisplayed({ timeout: 10_000 });
-        return this.otpHeading.isDisplayed();
+        return this.otpHeading.waitForDisplayed({ timeout: 10_000 });
     }
 
     async getOtpInputCount(): Promise<number> {
         await this.otpHeading.waitForDisplayed({ timeout: 10_000 });
         const fields = await this.otpInputFields;
         return fields.length;
+    }
+
+    async isEditMobileNumberDisplayed(): Promise<boolean> {
+        return this.editMobileNumberButton.waitForDisplayed({ timeout: 10_000 });
+    }
+
+    async tapEditMobileNumber(): Promise<void> {
+        await this.editMobileNumberButton.waitForDisplayed({ timeout: 10_000 });
+        await this.editMobileNumberButton.click();
     }
 
     async isResendOtpEnabled(): Promise<boolean> {
@@ -105,14 +115,12 @@ export class OtpPage {
     }
 
     async isVerifyOtpDisplayed(): Promise<boolean> {
-        await this.verifyOtpButton.waitForDisplayed({ timeout: 10_000 });
-        return this.verifyOtpButton.isDisplayed();
+        return this.verifyOtpButton.waitForDisplayed({ timeout: 10_000 });
     }
 
     async isInvalidOtpMessageDisplayed(): Promise<boolean> {
         try {
-            await this.invalidOtpMessage.waitForDisplayed({ timeout: 10_000 });
-            return await this.invalidOtpMessage.isDisplayed();
+            return await this.invalidOtpMessage.waitForDisplayed({ timeout: 10_000 });
         } catch {
             return false;
         }

@@ -7,7 +7,6 @@ const APPIUM_PORT = Number(process.env.APPIUM_PORT ?? 4723);
 const APP_PACKAGE = process.env.AMDS_APP_PACKAGE ?? 'com.amds.app';
 const APP_ACTIVITY = process.env.AMDS_APP_ACTIVITY ?? '.MainActivity';
 
-
 export async function createAppiumDriver() {
     const deviceId = getDeviceId();
     const resetAppData = setting('AMDS_RESET_APP_DATA')?.toLowerCase() === 'true';
@@ -25,14 +24,14 @@ export async function createAppiumDriver() {
             'appium:udid': deviceId,
             'appium:appPackage': APP_PACKAGE,
             'appium:appActivity': APP_ACTIVITY,
-            'appium:noReset': !resetAppData
-        }
+            // Re-grant app runtime permissions when app data is reset for a scenario.
+            'appium:autoGrantPermissions': true,
+            'appium:noReset': !resetAppData,
+        },
     });
 }
 
-export async function closeAppiumDriver(
-    driver: Awaited<ReturnType<typeof createAppiumDriver>>
-) {
+export async function closeAppiumDriver(driver: Awaited<ReturnType<typeof createAppiumDriver>>) {
     try {
         await driver.terminateApp(APP_PACKAGE);
     } finally {

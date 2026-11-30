@@ -1,35 +1,55 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-const dataPath = path.resolve(process.cwd(), process.env.AMDS_TEST_DATA_FILE ?? 'test-data/local.json');
+const defaultTestDataFile = 'test-data/local.json';
 const defaultFixedOtp = '123456';
-const dataText = existsSync(dataPath) ? readFileSync(dataPath, 'utf8').replace(/^\uFEFF/, '') : '{}';
-const data: unknown = JSON.parse(dataText);
-if (!data || typeof data !== 'object' || Array.isArray(data) || Object.values(data).some(value => typeof value !== 'string')) {
-    throw new Error('Test data must be a JSON object with string values.');
-}
-if (process.env.AMDS_TEST_DATA_FILE && !existsSync(dataPath)) throw new Error('AMDS_TEST_DATA_FILE does not exist.');
+const testDataFile = path.resolve(
+    process.cwd(),
+    process.env.AMDS_TEST_DATA_FILE ?? defaultTestDataFile,
+);
+const testDataExists = existsSync(testDataFile);
 
+if (process.env.AMDS_TEST_DATA_FILE && !testDataExists) {
+    throw new Error(`Test data file does not exist: ${testDataFile}`);
+}
+
+const testDataText = testDataExists
+    ? readFileSync(testDataFile, 'utf8').replace(/^\uFEFF/, '')
+    : '{}';
+const parsedTestData: unknown = JSON.parse(testDataText);
+
+if (
+    !parsedTestData
+    || typeof parsedTestData !== 'object'
+    || Array.isArray(parsedTestData)
+    || Object.values(parsedTestData).some((value) => typeof value !== 'string')
+) {
+    throw new Error('Test data must be a JSON object containing only string values.');
+}
+
+const localSettings = parsedTestData as Record<string, string>;
+
+/** Environment variables override values from the selected JSON file. */
 export function setting(name: string): string | undefined {
-    return (process.env[name] ?? (data as Record<string, string>)[name])?.trim();
+    return (process.env[name] ?? localSettings[name])?.trim();
 }
 
-export function requiredEnv(name: string): string {
+export function requiredSetting(name: string): string {
     const value = setting(name);
-    if (!value) throw new Error(`${name} is missing from environment or test-data/local.json.`);
+    if (!value) {
+        throw new Error(`${name} is required in the environment or ${testDataFile}.`);
+    }
     return value;
 }
 
 export function getDeviceId(): string {
-    return requiredEnv('AMDS_DEVICE_ID');
+    return requiredSetting('AMDS_DEVICE_ID');
 }
 
-// Opt-in, exact account matching. No match means normal OTP retrieval.
-export function fixedOtpFor(channel: 'mobile' | 'email', account: string): string | undefined {
-    const configured = setting(channel === 'mobile' ? 'AMDS_FIXED_OTP_MOBILE' : 'AMDS_FIXED_OTP_EMAIL');
-    const accountMatches = channel === 'email'
-        ? configured?.toLowerCase() === account.trim().toLowerCase()
-        : configured === account.trim();
-    if (!configured || !accountMatches) return undefined;
+/** Fixed OTP is enabled only for the explicitly configured test mobile number. */
+export function fixedOtpFor(mobileNumber: string): string | undefined {
+    const designatedMobile = setting('AMDS_FIXED_OTP_MOBILE');
+    if (!designatedMobile || designatedMobile !== mobileNumber.trim()) return undefined;
+
     return setting('AMDS_FIXED_OTP') || defaultFixedOtp;
 }
