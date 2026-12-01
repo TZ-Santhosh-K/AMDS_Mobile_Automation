@@ -12,6 +12,18 @@ export class LoginPage {
         return this.driver.$('//*[@content-desc="Get OTP"]');
     }
 
+    private get emailLoginOption() {
+        return this.driver.$(
+            '//*[normalize-space(@text)="Email" or normalize-space(@content-desc)="Email" or normalize-space(@text)="Login with Email" or normalize-space(@content-desc)="Login with Email"]',
+        );
+    }
+
+    private get emailField() {
+        return this.driver.$(
+            '//android.widget.EditText[contains(translate(@hint, "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz"), "email") or contains(translate(@content-desc, "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz"), "email") or contains(translate(@text, "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz"), "email")]',
+        );
+    }
+
     private get requiredMobileMessage() {
         return this.driver.$(
             '//*[contains(@text, "Please enter your mobile number") or contains(@content-desc, "Please enter your mobile number")]'
@@ -30,6 +42,22 @@ export class LoginPage {
 
     async isGetOtpButtonDisplayed(): Promise<boolean> {
         return this.getOtpButton.waitForDisplayed({ timeout: 10_000 });
+    }
+
+    async selectEmailLogin(): Promise<void> {
+        await this.emailLoginOption.waitForDisplayed({ timeout: 10_000 });
+        await this.emailLoginOption.click();
+    }
+
+    async enterEmailAddress(email: string): Promise<void> {
+        const field = await this.emailField;
+        await field.waitForDisplayed({
+            timeout: 10_000,
+            timeoutMsg: 'Email login form is not visible after selecting Email login.',
+        });
+        await field.click();
+        await field.clearValue();
+        await field.setValue(email);
     }
 
     async isRequiredMobileMessageDisplayed(): Promise<boolean> {

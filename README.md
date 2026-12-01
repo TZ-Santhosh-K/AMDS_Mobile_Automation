@@ -47,12 +47,25 @@ npm.cmd test -- --grep "Verify OTP and navigate to dashboard"
 npm.cmd test -- --grep "Resend OTP after the one-minute cooldown and complete login"
 ```
 
+Run the dashboard navigation scenarios together or individually:
+
+```powershell
+npm.cmd test -- --grep "Verify OTP and navigate to dashboard"
+npm.cmd test -- --grep "Dashboard Suite"
+npm.cmd test -- --grep "Open Test Vehicle and view Connect VCI"
+npm.cmd test -- --grep "Open Report and check Quick Report availability"
+npm.cmd test -- --grep "Open Support from the dashboard"
+npm.cmd test -- --grep "Open Tutorials from the dashboard"
+```
+
+The Dashboard Suite reuses saved app sign-in and does not request an OTP. Run a login scenario once before it. Dashboard sessions force `noReset` even when `AMDS_RESET_APP_DATA` is enabled for Login Suite runs, and each scenario returns to the dashboard before the next one starts. If the app is not signed in, setup reports that a login run is needed.
+
 ## Scenario tags
 
 Gherkin tags appear on each scenario in the HTML report and can be used to select a test group:
 
 - `@smoke` - app launch and the main login path.
-- `@sanity` - login screen, input validation, and basic OTP checks.
+- `@sanity` - login screen, input validation, basic OTP checks, and dashboard landing.
 - `@e2e` - full login journeys through the dashboard.
 - `@regression` - all current scenarios.
 
@@ -64,6 +77,12 @@ npm.cmd test -- --grep "@sanity"
 npm.cmd test -- --grep "@e2e"
 npm.cmd test -- --grep "@regression"
 ```
+
+## Login methods
+
+The Login Suite covers mobile-number OTP and Email + OTP. Configure `AMDS_TEST_EMAIL` in `test-data/local.json` or the environment for the email flow. Email OTP is read from the device SMS inbox using the same fresh-message parser as mobile OTP.
+
+Email + password followed by OTP and MPIN coverage will be added after their app screens and transitions are available.
 
 The test command regenerates Playwright BDD specs from `features/` and then runs them. Appium starts automatically at `127.0.0.1:4723`; set `APPIUM_HOST` or `APPIUM_PORT` to use a different address. An existing server is reused. Each scenario opens and closes its own Appium session. Physical-device scenarios run serially with one worker.
 
@@ -80,7 +99,7 @@ $env:AMDS_FIXED_OTP_MOBILE = "<same registered test number>"
 
 When the account matches, the framework submits the configured fixed code (`123456` by default) after the resend flow without reading SMS. Other numbers use real SMS. Fixed OTP is opt-in and does not change backend authentication.
 
-To clear saved app data before a login scenario, set `AMDS_RESET_APP_DATA` to `true`. This starts each scenario from a fresh app state and can make the app request permissions again. Appium is configured to grant normal runtime permissions automatically. Permissions requiring special system access may still need to be enabled once in Android Settings. Set `AMDS_RESET_APP_DATA` to `false` to preserve app data and permission choices; the app may then remain signed in. Use `AMDS_TEST_DATA_FILE` to select a different local JSON file.
+`AMDS_RESET_APP_DATA` controls the Login Suite. Set it to `true` to start each login scenario with cleared app data, or `false` to preserve app data. The Dashboard Suite always preserves app data and the signed-in session, regardless of this setting. Appium grants normal runtime permissions when supported; special system access may still need to be enabled once in Android Settings. Use `AMDS_TEST_DATA_FILE` to select a different local JSON file.
 
 ## HTML report and screenshots
 
