@@ -78,21 +78,11 @@ npm.cmd test -- --grep "@e2e"
 npm.cmd test -- --grep "@regression"
 ```
 
-## Planned login methods
+## Login methods
 
-The current Login Suite covers mobile-number OTP. These planned scenarios are present in the report as skipped until their app screens and transitions are available:
+The Login Suite covers mobile-number OTP and Email + OTP. Configure `AMDS_TEST_EMAIL` in `test-data/local.json` or the environment for the email flow. Email OTP is read from the device SMS inbox using the same fresh-message parser as mobile OTP.
 
-- Email + OTP.
-- Email + password, followed by OTP.
-- MPIN login.
-
-For each method, provide the screens in order, the control used to switch methods, and the expected success or validation screen. The scenarios use the `@planned` tag and do not start an Appium session yet.
-
-See the planned scenarios with:
-
-```powershell
-npm.cmd test -- --grep "@planned"
-```
+Email + password followed by OTP and MPIN coverage will be added after their app screens and transitions are available.
 
 The test command regenerates Playwright BDD specs from `features/` and then runs them. Appium starts automatically at `127.0.0.1:4723`; set `APPIUM_HOST` or `APPIUM_PORT` to use a different address. An existing server is reused. Each scenario opens and closes its own Appium session. Physical-device scenarios run serially with one worker.
 
