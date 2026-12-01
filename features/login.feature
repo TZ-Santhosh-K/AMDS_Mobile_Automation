@@ -6,7 +6,7 @@ Feature: Login Suite
     Then the mobile number field should be displayed
     And the Get OTP button should be displayed
 
-  @smoke @e2e @regression
+  @smoke @sanity @e2e @regression
   Scenario: Verify OTP and navigate to dashboard
     Given the AMDS application is launched
     When I enter my registered mobile number and request OTP
@@ -17,7 +17,7 @@ Feature: Login Suite
     Then the login success message should be displayed
     And the Let's get started button should be displayed
     When I tap Let's get started
-    Then the dashboard should be displayed
+    Then the dashboard should show the service selection heading
 
   @sanity @regression
   Scenario: Require a mobile number before requesting an OTP
@@ -62,7 +62,7 @@ Feature: Login Suite
     Then the login success message should be displayed
     And the Let's get started button should be displayed
     When I tap Let's get started
-    Then the dashboard should be displayed
+    Then the dashboard should show the service selection heading
 
   @sanity @regression
   Scenario: Edit the mobile number from the OTP page
@@ -74,3 +74,15 @@ Feature: Login Suite
     Then the mobile number field should be displayed
     When I enter a random mobile number
     Then the mobile number field should show the changed number
+
+  @planned
+  Scenario: Login with Email and OTP
+    When the Email and OTP screen flow is ready to implement
+
+  @planned
+  Scenario: Login with Email and Password followed by OTP
+    When the Email, Password, and OTP screen flow is ready to implement
+
+  @planned
+  Scenario: Login with MPIN
+    When the MPIN screen flow is ready to implement

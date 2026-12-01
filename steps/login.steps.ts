@@ -64,6 +64,22 @@ Given('the AMDS application is launched', async () => {
     driver = await createAppiumDriver();
 });
 
+Given('the AMDS application opens with saved sign-in', async () => {
+    testOtp = undefined;
+    smsBaselineTimestamp = 0;
+    changedMobileNumber = undefined;
+    driver = await createAppiumDriver({ preserveAppData: true });
+
+    try {
+        await new DashboardPage(getDriver()).returnToDashboard();
+    } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        throw new Error(
+            `Dashboard Suite needs a saved signed-in session. Run a mobile login scenario once first. Details: ${detail}`,
+        );
+    }
+});
+
 When('I enter my registered mobile number and request OTP', async () => {
     const mobileNumber = requiredSetting('AMDS_TEST_MOBILE');
     await requestOtpForMobile(mobileNumber);
@@ -176,9 +192,45 @@ When('I tap Let\'s get started', async () => {
     await getStartedPage.tap();
 });
 
-Then('the dashboard should be displayed', async () => {
+Then('the dashboard should show the service selection heading', async () => {
     const dashboardPage = new DashboardPage(getDriver());
-    expect(await dashboardPage.isDisplayed()).toBe(true);
+    expect(await dashboardPage.isServiceSelectionHeadingDisplayed()).toBe(true);
+});
+
+When('I open Test Vehicle from the dashboard', async () => {
+    await new DashboardPage(getDriver()).openTestVehicle();
+});
+
+Then('the Connect VCI screen should be displayed', async () => {
+    expect(await new DashboardPage(getDriver()).isConnectVciScreenDisplayed()).toBe(true);
+});
+
+When('I open Report from the dashboard', async () => {
+    await new DashboardPage(getDriver()).openReports();
+});
+
+Then('the Report screen should be displayed', async () => {
+    expect(await new DashboardPage(getDriver()).isReportScreenDisplayed()).toBe(true);
+});
+
+Then('the Quick Report option should be displayed', async () => {
+    expect(await new DashboardPage(getDriver()).isQuickReportDisplayed()).toBe(true);
+});
+
+When('I open Support from the dashboard', async () => {
+    await new DashboardPage(getDriver()).openSupport();
+});
+
+Then('the Support screen should be displayed', async () => {
+    expect(await new DashboardPage(getDriver()).isSupportScreenDisplayed()).toBe(true);
+});
+
+When('I open Tutorials from the dashboard', async () => {
+    await new DashboardPage(getDriver()).openTutorials();
+});
+
+Then('the Tutorials screen should be displayed', async () => {
+    expect(await new DashboardPage(getDriver()).isTutorialsScreenDisplayed()).toBe(true);
 });
 
 Then('the mobile number field should be displayed', async () => {
@@ -199,6 +251,18 @@ Then('the required mobile number message should be displayed', async () => {
 Then('the invalid mobile number message should be displayed', async () => {
     const loginPage = new LoginPage(getDriver());
     expect(await loginPage.isInvalidMobileMessageDisplayed()).toBe(true);
+});
+
+When('the Email and OTP screen flow is ready to implement', async () => {
+    test.skip(true, 'Waiting for the Email + OTP screens and navigation details.');
+});
+
+When('the Email, Password, and OTP screen flow is ready to implement', async () => {
+    test.skip(true, 'Waiting for the Email + Password + OTP screens and navigation details.');
+});
+
+When('the MPIN screen flow is ready to implement', async () => {
+    test.skip(true, 'Waiting for the MPIN screen and navigation details.');
 });
 
 After(async () => {
