@@ -3,6 +3,9 @@
   "AMDS_RESET_APP_DATA": "false",
   "AMDS_TEST_MOBILE": "your-test-mobile",
   "AMDS_TEST_EMAIL": "your-test-email",
+  "AMDS_TEST_EMAIL_PASSWORD": "your-test-email-password",
+  "AMDS_TEST_EMAIL_RESET_PASSWORD": "your-test-reset-password",
   "AMDS_FIXED_OTP": "123456",
-  "AMDS_FIXED_OTP_MOBILE": ""
+  "AMDS_FIXED_OTP_MOBILE": "",
+  "AMDS_FIXED_OTP_EMAIL": ""
 }

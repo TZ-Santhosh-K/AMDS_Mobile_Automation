@@ -53,3 +53,15 @@ export function fixedOtpFor(mobileNumber: string): string | undefined {
 
     return setting('AMDS_FIXED_OTP') || defaultFixedOtp;
 }
+
+/** Fixed OTP is enabled for email only when the designated test account matches. */
+export function fixedOtpForEmail(email: string): string | undefined {
+    const designatedEmail = setting('AMDS_FIXED_OTP_EMAIL');
+    if (!designatedEmail || designatedEmail.toLowerCase() !== email.trim().toLowerCase()) return undefined;
+
+    const otp = setting('AMDS_FIXED_OTP') || defaultFixedOtp;
+    if (!/^\d{6}$/.test(otp)) {
+        throw new Error('AMDS_FIXED_OTP must contain exactly six digits.');
+    }
+    return otp;
+}

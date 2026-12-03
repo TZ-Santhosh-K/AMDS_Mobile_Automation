@@ -23,6 +23,14 @@ export class GetStartedPage {
         return this.getStartedButton.waitForDisplayed({ timeout: 20_000 });
     }
 
+    async isVisible(): Promise<boolean> {
+        try {
+            return await this.getStartedButton.isDisplayed();
+        } catch {
+            return false;
+        }
+    }
+
     async tap(): Promise<void> {
         await this.getStartedButton.waitForDisplayed({ timeout: 20_000 });
         await this.getStartedButton.waitForEnabled({ timeout: 10_000 });
