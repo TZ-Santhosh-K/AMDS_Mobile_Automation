@@ -8,7 +8,7 @@ import { LoginPage } from '../pages/LoginPage';
 import { OtpPage } from '../pages/OtpPage';
 import { closeAppiumDriver, createAppiumDriver } from '../utils/driver';
 import { getLatestSmsTimestamp, waitForSmsOtp } from '../utils/sms-otp';
-import { fixedOtpFor, getDeviceId, requiredSetting } from '../utils/config';
+import { fixedOtpFor, fixedOtpForEmail, getDeviceId, requiredSetting } from '../utils/config';
 
 const { Given, When, Then, After } = createBdd();
 
@@ -41,15 +41,49 @@ async function requestOtpForMobile(mobileNumber: string) {
     await loginPage.tapGetOtp();
 }
 
-async function requestOtpForEmail(email: string) {
-    testOtp = undefined;
-    smsBaselineTimestamp = await getLatestSmsTimestamp(getDeviceId());
-    test.info().annotations.push({ type: 'OTP source', description: 'Device SMS' });
+async function prepareEmailOtp(email: string) {
+    testOtp = fixedOtpForEmail(email);
+    smsBaselineTimestamp = 0;
+    if (!testOtp) smsBaselineTimestamp = await getLatestSmsTimestamp(getDeviceId());
+    test.info().annotations.push({
+        type: 'OTP source',
+        description: testOtp ? 'Configured test OTP' : 'Device SMS',
+    });
+}
+
+async function startEmailPasswordSetup() {
+    const email = requiredSetting('AMDS_TEST_EMAIL');
+    await prepareEmailOtp(email);
 
     const loginPage = new LoginPage(getDriver());
     await loginPage.selectEmailLogin();
-    await loginPage.enterEmailAddress(email);
-    await loginPage.tapGetOtp();
+    await loginPage.startPasswordSetup(email);
+    await loginPage.enterPasswordAndConfirmation(email, requiredSetting('AMDS_TEST_EMAIL_PASSWORD'));
+    await loginPage.sendPasswordVerificationCode();
+}
+
+async function startEmailPasswordReset() {
+    const email = requiredSetting('AMDS_TEST_EMAIL');
+    await prepareEmailOtp(email);
+
+    const loginPage = new LoginPage(getDriver());
+    await loginPage.selectEmailLogin();
+    await loginPage.startPasswordReset(email);
+    await loginPage.enterPasswordAndConfirmation(email, requiredSetting('AMDS_TEST_EMAIL_RESET_PASSWORD'));
+    await loginPage.sendPasswordResetCode();
+}
+
+async function completeSignInToDashboard() {
+    const getStartedPage = new GetStartedPage(getDriver());
+    const dashboardPage = new DashboardPage(getDriver());
+    await getDriver().waitUntil(async () =>
+        await getStartedPage.isVisible() || await dashboardPage.isServiceSelectionHeadingVisible(), {
+        timeout: 30_000,
+        interval: 500,
+        timeoutMsg: 'Sign-in did not reach the dashboard or its success screen.',
+    });
+    if (await getStartedPage.isVisible()) await getStartedPage.tap();
+    await dashboardPage.returnToDashboard();
 }
 
 function createDifferentMobileNumber(currentNumber: string): string {
@@ -66,7 +100,6 @@ function createDifferentMobileNumber(currentNumber: string): string {
 
     return candidate;
 }
-
 
 Given('the AMDS application is launched', async () => {
     testOtp = undefined;
@@ -86,7 +119,7 @@ Given('the AMDS application opens with saved sign-in', async () => {
     } catch (error) {
         const detail = error instanceof Error ? error.message : String(error);
         throw new Error(
-            `Dashboard Suite needs a saved signed-in session. Run a mobile login scenario once first. Details: ${detail}`,
+            `Dashboard Suite needs a saved signed-in session. Complete a successful login flow first. Details: ${detail}`,
         );
     }
 });
@@ -96,8 +129,61 @@ When('I enter my registered mobile number and request OTP', async () => {
     await requestOtpForMobile(mobileNumber);
 });
 
-When('I enter my registered email address and request OTP', async () => {
-    await requestOtpForEmail(requiredSetting('AMDS_TEST_EMAIL'));
+When('I start first-time email password setup and request a verification code', async () => {
+    await startEmailPasswordSetup();
+});
+
+When('I sign in with my registered email and password', async () => {
+    const email = requiredSetting('AMDS_TEST_EMAIL');
+    const loginPage = new LoginPage(getDriver());
+    await loginPage.selectEmailLogin();
+    await loginPage.startPasswordSignIn(email);
+    await loginPage.enterEmailAndPassword(email, requiredSetting('AMDS_TEST_EMAIL_PASSWORD'));
+    await loginPage.submitPasswordSignIn();
+});
+
+When('I open email password sign-in for my registered email', async () => {
+    const loginPage = new LoginPage(getDriver());
+    await loginPage.selectEmailLogin();
+    await loginPage.startPasswordSignIn(requiredSetting('AMDS_TEST_EMAIL'));
+});
+
+When('I open first-time password setup for my registered email', async () => {
+    const loginPage = new LoginPage(getDriver());
+    await loginPage.selectEmailLogin();
+    await loginPage.startPasswordSetup(requiredSetting('AMDS_TEST_EMAIL'));
+});
+
+When('I open password reset for my registered email', async () => {
+    const loginPage = new LoginPage(getDriver());
+    await loginPage.selectEmailLogin();
+    await loginPage.startPasswordReset(requiredSetting('AMDS_TEST_EMAIL'));
+});
+
+When('I request a password reset code for my registered email', async () => {
+    await startEmailPasswordReset();
+});
+
+When('I finish sign-in and open the dashboard if prompted', async () => {
+    await completeSignInToDashboard();
+});
+
+When('I request password setup without entering an email address', async () => {
+    const loginPage = new LoginPage(getDriver());
+    await loginPage.selectEmailLogin();
+    await loginPage.tapSetPassword();
+});
+
+When('I enter a malformed email address and request password setup', async () => {
+    const loginPage = new LoginPage(getDriver());
+    await loginPage.selectEmailLogin();
+    await loginPage.enterEmailAddress('not-an-email');
+    await loginPage.tapSetPassword();
+});
+
+When('I request an email password reset and submit an incorrect OTP', async () => {
+    await startEmailPasswordReset();
+    await new OtpPage(getDriver()).enterOtpAndSubmit('000000');
 });
 
 Then('the Edit mobile number option should be displayed', async () => {
@@ -253,6 +339,38 @@ Then('the mobile number field should be displayed', async () => {
     expect(await loginPage.isMobileNumberFieldDisplayed()).toBe(true);
 });
 
+Then('the email address field should be displayed', async () => {
+    expect(await new LoginPage(getDriver()).isEmailAddressFieldDisplayed()).toBe(true);
+});
+
+Then('the Set Password button should be displayed', async () => {
+    expect(await new LoginPage(getDriver()).isSetPasswordButtonDisplayed()).toBe(true);
+});
+
+Then('the password setup form should be displayed', async () => {
+    expect(await new LoginPage(getDriver()).isPasswordSetupFormDisplayed()).toBe(true);
+});
+
+Then('the password sign-in form should be displayed', async () => {
+    expect(await new LoginPage(getDriver()).isPasswordSignInFormDisplayed()).toBe(true);
+});
+
+Then('the Forgot Password link should be displayed', async () => {
+    expect(await new LoginPage(getDriver()).isForgotPasswordLinkDisplayed()).toBe(true);
+});
+
+Then('the password reset form should be displayed', async () => {
+    expect(await new LoginPage(getDriver()).isPasswordResetFormDisplayed()).toBe(true);
+});
+
+Then('the Send Verification Code button should be displayed', async () => {
+    expect(await new LoginPage(getDriver()).isSendVerificationCodeButtonDisplayed()).toBe(true);
+});
+
+Then('the Send Reset Code button should be displayed', async () => {
+    expect(await new LoginPage(getDriver()).isSendResetCodeButtonDisplayed()).toBe(true);
+});
+
 Then('the Get OTP button should be displayed', async () => {
     const loginPage = new LoginPage(getDriver());
     expect(await loginPage.isGetOtpButtonDisplayed()).toBe(true);
@@ -266,6 +384,14 @@ Then('the required mobile number message should be displayed', async () => {
 Then('the invalid mobile number message should be displayed', async () => {
     const loginPage = new LoginPage(getDriver());
     expect(await loginPage.isInvalidMobileMessageDisplayed()).toBe(true);
+});
+
+Then('the required email address message should be displayed', async () => {
+    expect(await new LoginPage(getDriver()).isRequiredEmailMessageDisplayed()).toBe(true);
+});
+
+Then('the invalid email address message should be displayed', async () => {
+    expect(await new LoginPage(getDriver()).isInvalidEmailMessageDisplayed()).toBe(true);
 });
 
 After(async () => {

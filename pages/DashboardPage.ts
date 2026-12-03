@@ -29,6 +29,14 @@ export class DashboardPage {
         return this.serviceSelectionHeading.waitForDisplayed({ timeout: 20_000 });
     }
 
+    async isServiceSelectionHeadingVisible(): Promise<boolean> {
+        try {
+            return await this.serviceSelectionHeading.isDisplayed();
+        } catch {
+            return false;
+        }
+    }
+
     async returnToDashboard(): Promise<void> {
         for (let attempt = 0; attempt < 4; attempt += 1) {
             if (await this.serviceSelectionHeading.isDisplayed()) return;
