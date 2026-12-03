@@ -75,14 +75,16 @@ Feature: Login Suite
     When I enter a random mobile number
     Then the mobile number field should show the changed number
 
-  @planned
-  Scenario: Login with Email and OTP
-    When the Email and OTP screen flow is ready to implement
+  @smoke @sanity @e2e @regression
+  Scenario: Verify email OTP login and navigate to dashboard
+    Given the AMDS application is launched
+    When I enter my registered email address and request OTP
+    Then the OTP verification screen should be displayed
+    And six OTP input fields should be displayed
+    And the Verify OTP button should be displayed
+    When I submit the received OTP
+    Then the login success message should be displayed
+    And the Let's get started button should be displayed
+    When I tap Let's get started
+    Then the dashboard should show the service selection heading
 
-  @planned
-  Scenario: Login with Email and Password followed by OTP
-    When the Email, Password, and OTP screen flow is ready to implement
-
-  @planned
-  Scenario: Login with MPIN
-    When the MPIN screen flow is ready to implement

@@ -41,6 +41,17 @@ async function requestOtpForMobile(mobileNumber: string) {
     await loginPage.tapGetOtp();
 }
 
+async function requestOtpForEmail(email: string) {
+    testOtp = undefined;
+    smsBaselineTimestamp = await getLatestSmsTimestamp(getDeviceId());
+    test.info().annotations.push({ type: 'OTP source', description: 'Device SMS' });
+
+    const loginPage = new LoginPage(getDriver());
+    await loginPage.selectEmailLogin();
+    await loginPage.enterEmailAddress(email);
+    await loginPage.tapGetOtp();
+}
+
 function createDifferentMobileNumber(currentNumber: string): string {
     const digits = currentNumber.replace(/\D/g, '');
     if (digits.length < 5) {
@@ -83,6 +94,10 @@ Given('the AMDS application opens with saved sign-in', async () => {
 When('I enter my registered mobile number and request OTP', async () => {
     const mobileNumber = requiredSetting('AMDS_TEST_MOBILE');
     await requestOtpForMobile(mobileNumber);
+});
+
+When('I enter my registered email address and request OTP', async () => {
+    await requestOtpForEmail(requiredSetting('AMDS_TEST_EMAIL'));
 });
 
 Then('the Edit mobile number option should be displayed', async () => {
@@ -251,18 +266,6 @@ Then('the required mobile number message should be displayed', async () => {
 Then('the invalid mobile number message should be displayed', async () => {
     const loginPage = new LoginPage(getDriver());
     expect(await loginPage.isInvalidMobileMessageDisplayed()).toBe(true);
-});
-
-When('the Email and OTP screen flow is ready to implement', async () => {
-    test.skip(true, 'Waiting for the Email + OTP screens and navigation details.');
-});
-
-When('the Email, Password, and OTP screen flow is ready to implement', async () => {
-    test.skip(true, 'Waiting for the Email + Password + OTP screens and navigation details.');
-});
-
-When('the MPIN screen flow is ready to implement', async () => {
-    test.skip(true, 'Waiting for the MPIN screen and navigation details.');
 });
 
 After(async () => {
