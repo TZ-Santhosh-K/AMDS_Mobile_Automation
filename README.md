@@ -13,7 +13,7 @@ Android login and OTP automation for the AMDS Technician app. The framework uses
 
 ## First-time setup
 
-Install Node.js, Android SDK Platform-Tools, and project dependencies. Connect an Android device, enable USB debugging, authorize the computer, and confirm the device appears in `adb devices`.
+Install Node.js, the Android SDK (including Platform-Tools), and project dependencies. Connect an Android device, enable USB debugging, authorize the computer, and confirm the device appears in `adb devices`. Appium uses `ANDROID_HOME` or `ANDROID_SDK_ROOT`; if neither points to an existing SDK folder, startup also checks `%LOCALAPPDATA%\Android\Sdk`.
 
 ```powershell
 Copy-Item test-data/example.json test-data/local.json

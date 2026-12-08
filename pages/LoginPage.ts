@@ -65,6 +65,12 @@ export class LoginPage {
         );
     }
 
+    private findClickableText(label: string) {
+        const lowered = label.toLowerCase();
+        const matchingText = `normalize-space(translate(@text, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'))='${lowered}' or normalize-space(translate(@content-desc, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'))='${lowered}'`;
+        return this.driver.$(`//*[${matchingText}]/ancestor-or-self::*[@clickable='true'][1]`);
+    }
+
     private get emailLoginOption() {
         return this.driver.$(
             '//*[normalize-space(@text)="Email" or normalize-space(@content-desc)="Email" or normalize-space(@text)="Login with Email" or normalize-space(@content-desc)="Login with Email"]',
@@ -135,6 +141,14 @@ export class LoginPage {
         await this.passwordSignInDescription.waitForDisplayed({ timeout: 10_000 });
         await this.waitForEditableFieldCount(2);
         return true;
+    }
+
+    async isPasswordSignInFormVisible(): Promise<boolean> {
+        try {
+            return await this.passwordSignInDescription.isDisplayed();
+        } catch {
+            return false;
+        }
     }
 
     async isPasswordResetFormDisplayed(): Promise<boolean> {
@@ -209,8 +223,8 @@ export class LoginPage {
     }
 
     private async tapFormButton(label: string): Promise<void> {
-        const button = this.findText(label);
         if (await this.driver.isKeyboardShown()) await this.driver.hideKeyboard();
+        const button = this.findClickableText(label);
         await button.waitForDisplayed({ timeout: 10_000, timeoutMsg: `${label} button is not visible.` });
         await button.waitForEnabled({ timeout: 10_000, timeoutMsg: `${label} button is disabled.` });
         await button.click();
@@ -225,6 +239,11 @@ export class LoginPage {
     }
 
     private async replaceEditableField(index: number, value: string, label: string): Promise<void> {
+        // Dismiss the keyboard after typing in one field so the next form field
+        // is exposed to Android's accessibility tree before we count fields.
+        if (index > 0 && await this.driver.isKeyboardShown()) {
+            await this.driver.hideKeyboard();
+        }
         await this.waitForEditableFieldCount(index + 1);
         const field = (await this.editTextFields)[index];
         if (!field) throw new Error(`The ${label} field is not available.`);

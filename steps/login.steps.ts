@@ -16,6 +16,7 @@ let driver: Awaited<ReturnType<typeof createAppiumDriver>> | undefined;
 let smsBaselineTimestamp = 0;
 let testOtp: string | undefined;
 let changedMobileNumber: string | undefined;
+let emailPasswordForFollowUpSignIn: string | undefined;
 
 function getDriver() {
     if (!driver) {
@@ -53,29 +54,43 @@ async function prepareEmailOtp(email: string) {
 
 async function startEmailPasswordSetup() {
     const email = requiredSetting('AMDS_TEST_EMAIL');
+    const password = requiredSetting('AMDS_TEST_EMAIL_PASSWORD');
+    emailPasswordForFollowUpSignIn = password;
     await prepareEmailOtp(email);
 
     const loginPage = new LoginPage(getDriver());
     await loginPage.selectEmailLogin();
     await loginPage.startPasswordSetup(email);
-    await loginPage.enterPasswordAndConfirmation(email, requiredSetting('AMDS_TEST_EMAIL_PASSWORD'));
+    await loginPage.enterPasswordAndConfirmation(email, password);
     await loginPage.sendPasswordVerificationCode();
 }
 
 async function startEmailPasswordReset() {
     const email = requiredSetting('AMDS_TEST_EMAIL');
+    const password = requiredSetting('AMDS_TEST_EMAIL_RESET_PASSWORD');
+    emailPasswordForFollowUpSignIn = password;
     await prepareEmailOtp(email);
 
     const loginPage = new LoginPage(getDriver());
     await loginPage.selectEmailLogin();
     await loginPage.startPasswordReset(email);
-    await loginPage.enterPasswordAndConfirmation(email, requiredSetting('AMDS_TEST_EMAIL_RESET_PASSWORD'));
+    await loginPage.enterPasswordAndConfirmation(email, password);
     await loginPage.sendPasswordResetCode();
 }
 
 async function completeSignInToDashboard() {
+    const loginPage = new LoginPage(getDriver());
     const getStartedPage = new GetStartedPage(getDriver());
     const dashboardPage = new DashboardPage(getDriver());
+
+    if (await loginPage.isPasswordSignInFormVisible()) {
+        await loginPage.enterEmailAndPassword(
+            requiredSetting('AMDS_TEST_EMAIL'),
+            emailPasswordForFollowUpSignIn ?? requiredSetting('AMDS_TEST_EMAIL_PASSWORD'),
+        );
+        await loginPage.submitPasswordSignIn();
+    }
+
     await getDriver().waitUntil(async () =>
         await getStartedPage.isVisible() || await dashboardPage.isServiceSelectionHeadingVisible(), {
         timeout: 30_000,
@@ -105,6 +120,7 @@ Given('the AMDS application is launched', async () => {
     testOtp = undefined;
     smsBaselineTimestamp = 0;
     changedMobileNumber = undefined;
+    emailPasswordForFollowUpSignIn = undefined;
     driver = await createAppiumDriver();
 });
 
@@ -112,6 +128,7 @@ Given('the AMDS application opens with saved sign-in', async () => {
     testOtp = undefined;
     smsBaselineTimestamp = 0;
     changedMobileNumber = undefined;
+    emailPasswordForFollowUpSignIn = undefined;
     driver = await createAppiumDriver({ preserveAppData: true });
 
     try {
@@ -135,10 +152,12 @@ When('I start first-time email password setup and request a verification code', 
 
 When('I sign in with my registered email and password', async () => {
     const email = requiredSetting('AMDS_TEST_EMAIL');
+    const password = requiredSetting('AMDS_TEST_EMAIL_PASSWORD');
+    emailPasswordForFollowUpSignIn = password;
     const loginPage = new LoginPage(getDriver());
     await loginPage.selectEmailLogin();
     await loginPage.startPasswordSignIn(email);
-    await loginPage.enterEmailAndPassword(email, requiredSetting('AMDS_TEST_EMAIL_PASSWORD'));
+    await loginPage.enterEmailAndPassword(email, password);
     await loginPage.submitPasswordSignIn();
 });
 

@@ -1,10 +1,30 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 const host = process.env.APPIUM_HOST ?? '127.0.0.1';
 const port = Number(process.env.APPIUM_PORT ?? 4723);
 const statusUrl = `http://${host}:${port}/status`;
 const startupTimeoutMs = 30_000;
+
+function resolveAndroidSdkRoot(): string {
+    const candidates = [
+        process.env.ANDROID_HOME,
+        process.env.ANDROID_SDK_ROOT,
+        process.env.LOCALAPPDATA
+            ? path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk')
+            : undefined,
+    ];
+    const sdkRoot = candidates.find((candidate) => candidate && existsSync(candidate));
+
+    if (!sdkRoot) {
+        throw new Error(
+            'Android SDK was not found. Install it, or set ANDROID_HOME or ANDROID_SDK_ROOT to its location.'
+        );
+    }
+
+    return path.resolve(sdkRoot);
+}
 
 async function isAppiumReady() {
     try {
@@ -39,8 +59,14 @@ export default async function globalSetup() {
     }
 
     const appiumCli = path.resolve(process.cwd(), 'node_modules', 'appium', 'index.js');
+    const androidSdkRoot = resolveAndroidSdkRoot();
     let output = '';
     const server = spawn(process.execPath, [appiumCli, '--address', host, '--port', String(port)], {
+        env: {
+            ...process.env,
+            ANDROID_HOME: androidSdkRoot,
+            ANDROID_SDK_ROOT: androidSdkRoot,
+        },
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
     });
